@@ -1,0 +1,38 @@
+name: 定时拉取优选 IP
+
+on:
+  schedule:
+    # UTC 时间，每 6 小时一次（北京时间 08:00 / 14:00 / 20:00 / 02:00）
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 运行 IP 抓取
+        run: python crawler.py --once
+
+      - name: 提交更新到仓库
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add IPfile/bestip.txt
+          if git diff --cached --quiet; then
+            echo "IP 无变化，跳过提交"
+            exit 0
+          fi
+          git commit -m "chore: update bestip $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
