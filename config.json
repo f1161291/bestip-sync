@@ -9,6 +9,10 @@
   "default_port": 443,
   "ip_types": ["ipv4", "ipv6"],
   "output_file": "IPfile/bestip.txt",
+  "merge_sources": [
+    "https://raw.githubusercontent.com/lizhiwei0608/router/refs/heads/main/all.txt"
+  ],
+  "merge_output": "IPfile/merged.txt",
   "request_timeout": 15,
   "verify_ssl": true,
   "log_file": "crawler.log",
