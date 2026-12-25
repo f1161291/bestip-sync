@@ -6,7 +6,7 @@
 let customPreferredIPs = [];
 let customPreferredDomains = [];
 let epd = true;  // 优选域名
-let egi = true;  // GitHub优选（默认开启）
+let egi = false;  // GitHub优选（默认关闭）
 let ev = true;   // VLESS协议
 let et = false;  // Trojan协议
 let vm = false;  // VMess协议
@@ -42,7 +42,8 @@ const builtinPreferredRegions = [
     { region: 'US',      name: '美国',   url: 'https://bestcf.pages.dev/random-region/US/100.txt' },
     { region: 'KR',      name: '韩国',   url: 'https://bestcf.pages.dev/random-region/KR/100.txt' },
 ];
-// 默认订阅（未显式指定 piu 时）使用下方 MERGED_SOURCES 合并源
+// 默认订阅（未显式指定 piu 时）使用以上全部地区源拼接
+const defaultIPURL = builtinPreferredRegions.map(r => r.url).join('\n');
 
 // 三个优选库均只走官方 raw 地址，不使用任何 GitHub 加速站，确保拿到的是仓库最新文件。
 // CMNI2 优选库：不写死内容，运行时从线上拉取，仓库文件更新后自动生效
@@ -53,8 +54,8 @@ const CMNI2_SOURCES = [
 ];
 
 // 广电优选库
-const GD_URL = 'https://raw.githubusercontent.com/lizhiwei0608/router/refs/heads/main/all.txt';
-const GD_SHORT_URL = 'https://raw.githubusercontent.com/lizhiwei0608/router/main/all.txt';
+const GD_URL = 'https://raw.githubusercontent.com/f1161291/bestip-sync/refs/heads/main/IPfile/merged.txt';
+const GD_SHORT_URL = 'https://raw.githubusercontent.com/f1161291/bestip-sync/main/IPfile/merged.txt';
 const GD_SOURCES = [
     GD_URL,
 ];
@@ -65,16 +66,6 @@ const TOP50_SHORT_URL = 'https://raw.githubusercontent.com/LancelotRar/best-cf-i
 const TOP50_SOURCES = [
     TOP50_URL,
 ];
-
-// 合并优选源：优先读定时汇总文件（bestip.txt + 广电 all.txt 去重合并），原始两源作兜底
-const BESTIP_URL = 'https://raw.githubusercontent.com/f1161291/bestip-sync/main/IPfile/bestip.txt';
-const MERGED_IP_URL = 'https://raw.githubusercontent.com/f1161291/bestip-sync/main/IPfile/merged.txt';
-const MERGED_SOURCES = [
-    MERGED_IP_URL,
-    BESTIP_URL,
-    GD_URL,
-];
-const defaultIPURL = MERGED_SOURCES.join('\n');
 
 // 兼容历史链接写法：剥掉 refs/heads 让同一个文件的各种写法共用一份缓存
 function 规范化优选源URL(url) {
@@ -1245,16 +1236,14 @@ function generateHomePage(scuValue) {
                     <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://bestcf.pages.dev/random-region/US/100.txt"><span>美国 US</span></label>
                     <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://bestcf.pages.dev/random-region/KR/100.txt"><span>韩国 KR</span></label>
                     <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://raw.githubusercontent.com/f1161291/bestip-sync/refs/heads/main/CMNI2"><span>移动 CMNI2</span></label>
-                    <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://raw.githubusercontent.com/f1161291/bestip-sync/main/IPfile/merged.txt" checked><span>汇总优选 merged（动态+广电）</span></label>
-                    <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://raw.githubusercontent.com/f1161291/bestip-sync/main/IPfile/bestip.txt"><span>动态优选 bestip</span></label>
-                    <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://raw.githubusercontent.com/lizhiwei0608/router/refs/heads/main/all.txt"><span>广电</span></label>
+                    <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://raw.githubusercontent.com/f1161291/bestip-sync/refs/heads/main/IPfile/merged.txt"><span>广电</span></label>
                     <label class="checkbox-label"><input type="checkbox" class="region-checkbox" value="https://raw.githubusercontent.com/LancelotRar/best-cf-ips/main/best-cf-ip-scanned-top50.txt"><span>TOP50</span></label>
                 </div>
                 <div style="margin-top: 8px;">
                     <button type="button" class="client-btn" style="font-size: 13px; padding: 6px 10px;" onclick="document.querySelectorAll('.region-checkbox').forEach(c=&gt;c.checked=true);enableGitHubSwitch()">全选</button>
                     <button type="button" class="client-btn" style="font-size: 13px; padding: 6px 10px;" onclick="document.querySelectorAll('.region-checkbox').forEach(c=&gt;c.checked=false)">全不选</button>
                 </div>
-                <small style="display: block; margin-top: 6px; color: #86868b; font-size: 13px;">勾选需要使用的地区，生成订阅时会并行抓取这些优选列表；「汇总优选 merged」「动态优选 bestip」「移动 CMNI2」「广电」「TOP50」均实时从仓库官方地址拉取，文件更新后即时生效</small>
+                <small style="display: block; margin-top: 6px; color: #86868b; font-size: 13px;">勾选需要使用的地区，生成订阅时会并行抓取这些优选列表；「移动 CMNI2」「广电」「TOP50」均实时从仓库官方地址拉取，文件更新后即时生效</small>
             </div>
 
             <div class="form-group" style="margin-top: 12px;">
@@ -1622,8 +1611,8 @@ export default {
             
             // 从URL参数获取配置
             epd = url.searchParams.get('epd') !== 'no';
-            egi = url.searchParams.get('egi') !== 'no';
-            // piu 为 null（未提供）时使用合并优选源（bestip.txt + CMNI2 + 广电）；为空串（前端显式不选）时不使用GitHub优选
+            egi = url.searchParams.get('egi') === 'yes';
+            // piu 为 null（未提供）时使用内置全部地区源；为空串（前端显式不选）时不使用GitHub优选
             const piuParam = url.searchParams.get('piu');
             const piu = piuParam === null ? defaultIPURL : piuParam;
             
