@@ -4,7 +4,7 @@
     "ss.408508.xyz:443韶西",
     "ss.204617.xyz:443#长湖"
   ],
-  "interval_hours": 4,
+  "interval_hours": 12,
   "max_ips": 0,
   "default_port": 443,
   "ip_types": ["ipv4", "ipv6"],
