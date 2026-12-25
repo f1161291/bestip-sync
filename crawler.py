@@ -190,6 +190,13 @@ def collect_from_source(source, timeout, allow_ipv6, ssl_context=None, default_p
     return fetch_dns(spec["target"], allow_ipv6)
 
 
+def fetch_lines_from_url(url, timeout, ssl_context=None):
+    """从 URL 抓取文本，返回非空、非注释的记录行（保留 ip:port#名称 格式）。"""
+    text = fetch_http(url, timeout, ssl_context)
+    return [line.strip() for line in text.splitlines()
+            if line.strip() and not line.strip().startswith("#")]
+
+
 def write_ips(output_path, lines):
     """原子覆盖写入记录行：先写临时文件再替换，避免产生半截文件。"""
     path = Path(output_path)
@@ -284,6 +291,25 @@ def run_once(config, dry_run=False):
 
     output = write_ips(config.get("output_file", "IPfile/bestip.txt"), selected)
     logger.info("已覆盖写入 %s", output)
+
+    merge_sources = config.get("merge_sources", [])
+    merge_output = config.get("merge_output", "")
+    if merge_sources and merge_output:
+        merged = list(selected)
+        for src in merge_sources:
+            try:
+                lines = fetch_lines_from_url(src, timeout, ssl_context)
+                logger.info("汇总源 %s 获取到 %d 条记录", src, len(lines))
+                for line in lines:
+                    if line not in merged:
+                        merged.append(line)
+            except Exception as exc:
+                logger.warning("汇总源 %s 获取失败: %s", src, exc)
+        if len(merged) > len(selected):
+            merged_path = write_ips(merge_output, merged)
+            logger.info("已汇总写入 %d 条记录到 %s", len(merged), merged_path)
+        else:
+            logger.warning("汇总源全部失败，保留原有汇总文件不覆盖")
 
     git_cfg = config.get("git", {})
     if git_cfg.get("enabled"):
