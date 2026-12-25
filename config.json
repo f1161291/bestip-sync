@@ -1,0 +1,21 @@
+{
+  "sources": [
+    "sz.204617.xyz:443#公司",
+    "ss.408508.xyz:443韶西",
+    "ss.204617.xyz:443#长湖"
+  ],
+  "interval_hours": 6,
+  "max_ips": 0,
+  "default_port": 443,
+  "ip_types": ["ipv4", "ipv6"],
+  "output_file": "IPfile/bestip.txt",
+  "request_timeout": 15,
+  "verify_ssl": true,
+  "log_file": "crawler.log",
+  "git": {
+    "enabled": false,
+    "repo_dir": ".",
+    "branch": "main",
+    "commit_prefix": "chore: update bestip"
+  }
+}
