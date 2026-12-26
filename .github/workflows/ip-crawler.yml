@@ -2,7 +2,7 @@ name: 定时拉取优选 IP
 
 on:
   schedule:
-    - cron: '10 9/12 * * *'
+    - cron: '40 11,23 * * *'
   workflow_dispatch:
 
 permissions:
